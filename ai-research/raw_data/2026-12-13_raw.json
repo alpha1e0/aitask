@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-13",
+  "total_count": 3,
+  "items": [
+    {
+      "source": "机器之心 (WeChat2RSS 镜像)",
+      "category": "国内动态",
+      "weight": 7,
+      "title": "机器人不只是执行指令！Agentic Robotics综述拆解自主行动的四大能力",
+      "link": "https://mp.weixin.qq.com/s?__biz=MzA3MzI4MjgzMw==&mid=2651080250&idx=3&sn=b11c2cb48c36d34918a39660b7191016",
+      "published_utc": "2026-12-12 20:00",
+      "summary": "从执行任务的机器人出发，梳理四项功能、19项代表性评测基准和四个未来方向。"
+    },
+    {
+      "source": "机器之心 (WeChat2RSS 镜像)",
+      "category": "国内动态",
+      "weight": 7,
+      "title": "显存不够，SSD来凑！古早RTX 3090硬跑DeepSeek V4.1 Flash",
+      "link": "https://mp.weixin.qq.com/s?__biz=MzA3MzI4MjgzMw==&mid=2651080250&idx=2&sn=3cf8c21b75d590c01786a27da71f525a",
+      "published_utc": "2026-12-12 20:00",
+      "summary": "老卡新用。"
+    },
+    {
+      "source": "机器之心 (WeChat2RSS 镜像)",
+      "category": "国内动态",
+      "weight": 7,
+      "title": "OpenAI震撼首发！AI开始创造人类读不懂的数学理论了",
+      "link": "https://mp.weixin.qq.com/s?__biz=MzA3MzI4MjgzMw==&mid=2651080250&idx=1&sn=cfca41defa816705678682eed0dac5bf",
+      "published_utc": "2026-12-12 20:00",
+      "summary": "同样攻克数学难题，OpenAI和 Anthropic有什么不同？"
+    }
+  ]
+}

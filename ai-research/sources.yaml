@@ -1,0 +1,109 @@
+settings:
+  hours_lookback: 24          # 仅抓取过去 24 小时内的更新
+  max_items_per_source: 8     # 单个信源最多提取条目数
+  timeout_seconds: 15         # 请求超时时间
+  proxy: ""                   # 代理配置，例如："http://127.0.0.1:7890"，留空自动读取环境变量
+
+sources:
+  # ==========================================
+  # 1. 标准 RSS / Atom 订阅源 (100% 返回 XML 流)
+  # ==========================================
+  - name: "OpenAI News"
+    type: "rss"
+    category: "官方发布"
+    weight: 10
+    url: "https://openai.com/news/rss.xml"
+
+  - name: "Google DeepMind"
+    type: "rss"
+    category: "官方发布"
+    weight: 10
+    url: "https://deepmind.google/blog/rss.xml"
+
+  - name: "Google AI Blog"
+    type: "rss"
+    category: "官方发布"
+    weight: 9
+    url: "https://blog.google"
+
+  - name: "Hugging Face Blog"
+    type: "rss"
+    category: "开源生态"
+    weight: 9
+    url: "https://huggingface.co/blog/feed.xml"
+
+  - name: "NVIDIA Technical Blog"
+    type: "rss"
+    category: "算力与基建"
+    weight: 8
+    url: "https://nvidianews.nvidia.com/releases.xml"
+
+  - name: "Simon Willison's Weblog"
+    type: "rss"
+    category: "工程实践"
+    weight: 8
+    url: "https://simonwillison.net/atom/everything/"
+
+  - name: "Ahead of AI (Sebastian Raschka)"
+    type: "rss"
+    category: "前沿研究"
+    weight: 8
+    url: "https://sebastianraschka.com/rss_feed.xml"
+
+  - name: "Hacker News (AI Hot > 100pts)"
+    type: "rss"
+    category: "社区热议"
+    weight: 8
+    url: "https://hnrss.org/newest"
+
+  - name: "The Decoder"
+    type: "rss"
+    category: "商业与融资"
+    weight: 8
+    url: "https://the-decoder.com/feed/"
+
+  - name: "TechCrunch"
+    type: "rss"
+    category: "商业与融资"
+    weight: 8
+    url: "https://techcrunch.com/feed/"
+
+  - name: "量子位 (QbitAI)"
+    type: "rss"
+    category: "国内动态"
+    weight: 7
+    url: "https://www.qbitai.com/feed"
+
+  - name: "机器之心 (WeChat2RSS 镜像)"
+    type: "rss"
+    category: "国内动态"
+    weight: 7
+    # 机器之心官网 /rss 已停更，改用稳定的公众号 RSS 转换源
+    url: "https://wechat2rss.xlab.app/feed/51e92aad2728acdd1fda7314be32b16639353001.xml"
+
+  # ==========================================
+  # 2. JSON API 源 (非 RSS，走专用 API 解析器)
+  # ==========================================
+  - name: "Hugging Face Daily Papers"
+    type: "json_api"
+    parser: "hf_daily_papers"
+    category: "前沿论文"
+    weight: 8
+    url: "https://huggingface.co"
+
+  # ==========================================
+  # 3. 网页直抓源 (无官方 RSS，走 HTML DOM 解析器)
+  # ==========================================
+  - name: "Anthropic News"
+    type: "html"
+    parser: "anthropic_news"
+    category: "官方发布"
+    weight: 10
+    url: "https://anthropic.com"
+
+  - name: "GitHub Trending (Python AI)"
+    type: "html"
+    parser: "github_trending"
+    category: "开源趋势"
+    weight: 8
+    url: "https://github.com"

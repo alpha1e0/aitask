@@ -1,0 +1,126 @@
+# ==========================================
+# 1. 操作系统 (Windows & macOS)
+# ==========================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# ==========================================
+# 2. 编辑器与 AI 编程助手 (VS Code & Claude Code)
+# ==========================================
+# VS Code (保留团队共享的 settings.json / extensions.json，忽略本地缓存)
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+.history/
+
+# Claude Code (忽略本地个人权限与临时会话状态，保留项目级 CLAUDE.md)
+.claude/settings.local.json
+.claude/*.local.*
+.claude/cache/
+.claude/logs/
+.claude/sessions/
+
+# ==========================================
+# 3. 环境变量与敏感密钥 (通用安全规范)
+# ==========================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+secrets/
+
+# ==========================================
+# 4. Python (兼容 pip, uv, venv, pytest, ruff)
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# 虚拟环境
+.venv/
+venv/
+ENV/
+env/
+.python-version
+
+# 打包与分发
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# 测试与代码检查缓存
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ==========================================
+# 5. Node.js (兼容 npm, pnpm, yarn, 前端构建)
+# ==========================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# 缓存与运行时
+.npm
+.eslintcache
+.stylelintcache
+*.tsbuildinfo
+.cache/
+
+# 常见前端/全栈框架构建产物
+dist/
+out/
+.next/
+.nuxt/
+.output/
+
+# ==========================================
+# 6. 常见数据库与日志文件
+# ==========================================
+*.log
+logs/
+*.sqlite
+*.sqlite3
+*.db
