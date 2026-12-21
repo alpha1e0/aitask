@@ -1,0 +1,7 @@
+# ai-research（AI行业日报）Agent 应用元信息
+name: AI行业日报
+version: 0.0.1
+description: 从RSS、Web源抓取AI资讯，去重总结后生成每日简报
+dep:
+  include: []      # 为空表示部署项目下所有文件（内置排除开发期文件，并遵循.gitignore）
+  exclude: []      # 额外排除的文件/目录，匹配规则与.gitignore保持一致

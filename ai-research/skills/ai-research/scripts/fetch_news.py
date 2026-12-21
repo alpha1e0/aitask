@@ -318,9 +318,10 @@ async def main():
             indent=2,
         )
 
+    # 保存去重历史，供下次运行做增量过滤
+    save_history(seen_hashes)
+    print(f"\n抓取完成！去重后共 {len(fresh_items)} 条有效数据，已保存至: {output_file}")
 
-save_history(seen_hashes)
-print(f"\n抓取完成！去重后共 {len(fresh_items)} 条有效数据，已保存至: {output_file}")
 
-if name == "main":
+if __name__ == "__main__":
     asyncio.run(main())
