@@ -9,10 +9,13 @@
 本仓库下每个子目录为一个`Agent应用项目`。
 
 ```
-agent-app1/      # agent应用1
-agent-app2/      # agent应用2
-dep.py           # 部署脚本
-specs.md         # 需求&设计文档
+common/          # 公共的脚本、资源、文档
+	specs/           # 需求&设计文档
+	dep.py           # 部署脚本
+	create.py        # 创建AAP脚本
+	......
+agent-app1/      # Agent应用项目1
+agent-app2/      # Agent应用项目2
 ```
 
 

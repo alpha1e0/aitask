@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>调研报告</title>
+  <!-- Markdown 渲染样式：优先本地文件，加载失败回退到 CDN -->
+  <link rel="stylesheet" href="./github-markdown.min.css"
+        onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/github-markdown-css@5/github-markdown.min.css';" />
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                   "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: #1f2328;
+      background: #f6f8fa;
+    }
+
+    /* 内容区域：固定为屏幕中间三分之一宽度，水平居中 */
+    .wrap {
+      width: 33.33%;
+      margin: 0 auto;
+      padding: 48px 0 96px;
+    }
+
+    /* 小屏时三分之一宽度太窄，放宽显示 */
+    @media (max-width: 900px) {
+      .wrap { width: 88%; }
+    }
+
+    h1 {
+      margin: 0 0 20px;
+      font-size: 24px;
+    }
+
+    /* 报告列表条目 */
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid #d0d7de;
+      color: inherit;
+      text-decoration: none;
+      border-radius: 6px;
+    }
+    .item:hover { background: #eef1f4; }
+    .item .name { color: #0969da; word-break: break-all; }
+    .item .date {
+      color: #59636e;
+      font-size: 13px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .back {
+      display: inline-block;
+      margin-bottom: 16px;
+      color: #0969da;
+      text-decoration: none;
+    }
+    .back:hover { text-decoration: underline; }
+
+    .empty { color: #59636e; }
+    .error { color: #cf222e; }
+
+    @media (prefers-color-scheme: dark) {
+      body { color: #e6edf3; background: #0d1117; }
+      .item { border-color: #30363d; }
+      .item:hover { background: #161b22; }
+      .item .name { color: #4493f8; }
+      .item .date { color: #8b949e; }
+      .back { color: #4493f8; }
+      .empty { color: #8b949e; }
+      .error { color: #f85149; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="list"></div>
+    <article id="doc" class="markdown-body" hidden></article>
+  </div>
+
+  <!-- Markdown 渲染库：优先本地文件，缺失时同步回退到 CDN -->
+  <script src="./marked.min.js"></script>
+  <script>
+    if (!window.marked) {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"><\/script>');
+    }
+  </script>
+
+  <script>
+    'use strict';
+
+    /* ---------- 基础工具 ---------- */
+
+    // HTML 转义：文件名等来自 autoindex JSON，先转义再拼进 innerHTML，避免破坏页面结构
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    // 提取报告时间戳（毫秒）：优先用 nginx autoindex 的 mtime，
+    // 解析失败时回退到文件名中的日期（AIR_yyyy-mm-dd.md）
+    function reportTime(item) {
+      var t = Date.parse(item.mtime || '');
+      if (!isNaN(t)) return t;
+      var m = (item.name || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+      return m ? Date.parse(m.slice(1).join('-')) : 0;
+    }
+
+    // 从文件名/mtime 提取展示用的日期字符串
+    function reportDate(item) {
+      var m = (item.name || '').match(/(\d{4}-\d{2}-\d{2})/);
+      if (m) return m[1];
+      return String(item.mtime || '').slice(0, 10);
+    }
+
+    /* ---------- 列表视图 ---------- */
+
+    // nginx autoindex(list.json) 的 JSON 格式：
+    // [{ "mtime": "2026-12-22T03:25:36Z", "size": 1234,
+    //    "name": "AIR_2026-12-22.md", "type": "file" }, ...]
+    function renderList(items) {
+      // 只保留 .md 报告文件，过滤掉 index.html / marked.min.js 等非报告文件
+      var reports = items.filter(function (n) {
+        return n && n.type === 'file' && /\.md$/i.test(n.name);
+      });
+
+      // 按时间倒序：最新的报告放最前面；时间相同再按文件名倒序
+      reports.sort(function (a, b) {
+        var d = reportTime(b) - reportTime(a);
+        if (d !== 0) return d;
+        return String(b.name || '').localeCompare(String(a.name || ''));
+      });
+
+      var html = reports.map(function (n) {
+        return '<a class="item" href="?f=' + encodeURIComponent(n.name) + '">' +
+               '<span class="name">' + escapeHtml(n.name.replace(/\.md$/i, '')) + '</span>' +
+               '<span class="date">' + escapeHtml(reportDate(n)) + '</span></a>';
+      }).join('');
+
+      document.getElementById('list').innerHTML =
+        '<h1>调研报告</h1>' +
+        (html || '<p class="empty">暂无报告</p>');
+    }
+
+    // 自动索引地址依次尝试：
+    //   ./list.json    nginx 参考配置（location = .../list.json + autoindex_format json）
+    //   ./report.json  备用命名
+    //   ./             整个目录开了 autoindex json 且未配置 index 时，目录请求直接返回 JSON
+    var LIST_URLS = ['./list.json', './report.json', './'];
+
+    async function loadList() {
+      for (var i = 0; i < LIST_URLS.length; i++) {
+        try {
+          var r = await fetch(LIST_URLS[i]);
+          if (!r.ok) continue;
+          var data = await r.json();          // 非 JSON（如目录返回了页面）会抛错，走下一个地址
+          if (Array.isArray(data)) {
+            renderList(data);
+            return;
+          }
+        } catch (e) { /* 尝试下一个地址 */ }
+      }
+      document.getElementById('list').innerHTML =
+        '<h1>调研报告</h1>' +
+        '<p class="error">无法加载报告列表，请确认 nginx autoindex（list.json）已正确开启。</p>';
+    }
+
+    /* ---------- 详情视图 ---------- */
+
+    // 渲染单篇 Markdown 报告
+    async function loadDoc(file) {
+      var listEl = document.getElementById('list');
+      var docEl = document.getElementById('doc');
+
+      document.title = file.replace(/\.md$/i, '') + ' - 调研报告';
+      listEl.innerHTML = '<a class="back" href="./">← 返回列表</a>';
+      docEl.hidden = false;
+      docEl.textContent = '加载中…';
+
+      try {
+        var r = await fetch('./' + encodeURIComponent(file));
+        if (!r.ok) throw new Error(r.status);
+        var md = await r.text();
+
+        // marked.js 渲染；库加载失败时降级为原文展示
+        if (window.marked && typeof window.marked.parse === 'function') {
+          docEl.innerHTML = window.marked.parse(md);
+        } else if (window.marked && typeof window.marked === 'function') {
+          docEl.innerHTML = window.marked(md);   // 兼容旧版 marked 直接调用的写法
+        } else {
+          docEl.innerHTML = '<pre>' + escapeHtml(md) + '</pre>';
+        }
+        window.scrollTo(0, 0);
+      } catch (e) {
+        docEl.textContent = '';
+        listEl.insertAdjacentHTML('beforeend',
+          '<p class="error">报告加载失败（' + escapeHtml(file) + '）</p>');
+      }
+    }
+
+    /* ---------- 入口 ---------- */
+
+    var file = new URLSearchParams(location.search).get('f');
+    // 简单防护：仅接受当前目录下、以 .md 结尾的文件名，拒绝路径穿越
+    if (file && !file.includes('..') && !file.includes('/') && /\.md$/i.test(file)) {
+      loadDoc(file);
+    } else {
+      loadList();
+    }
+  </script>
+</body>
+</html>
