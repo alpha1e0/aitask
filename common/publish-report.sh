@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DEST_DIR="/var/www/html/report"
+DEST_DIR="/var/www/html/reports"
 SRC="${1:-}"
 NAME="${2:-$(basename "$SRC")}"
 

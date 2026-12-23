@@ -13,8 +13,8 @@
 总体工作流参考：
 
 ```
-Agent任务生成报告（Markdown格式），放到 /var/www/html/report  --> nginx自动索引report.json（autoindex_format json）
-用户访问 /report/ 路径 --> index.html 解析nginx遍历report.json，用marked.js渲染
+Agent任务生成报告（Markdown格式），放到 /var/www/html/reports  --> nginx自动索引report.json（autoindex_format json）
+用户访问 /reports/ 路径 --> index.html 解析nginx遍历report.json，用marked.js渲染
 ```
 
 Nginx配置参考：
@@ -51,9 +51,9 @@ location = /reports/list.json {
 2. 放入 report链接，标题为“调研报告”
 
 
-# /report/index.html 设计
+# /reports/index.html 设计
 
-/report/index.html 要做的事情：
+/reports/index.html 要做的事情：
 
 1. 遍历report.json并展示
 2. 调用marked.js进行Markdown文件渲染
