@@ -124,7 +124,7 @@
 
     /* ---------- 列表视图 ---------- */
 
-    // nginx autoindex(list.json) 的 JSON 格式：
+    // nginx autoindex（/reports/list/）的 JSON 格式：
     // [{ "mtime": "2026-12-22T03:25:36Z", "size": 1234,
     //    "name": "AIR_2026-12-22.md", "type": "file" }, ...]
     function renderList(items) {
@@ -151,27 +151,22 @@
         (html || '<p class="empty">暂无报告</p>');
     }
 
-    // 自动索引地址依次尝试：
-    //   ./list.json    nginx 参考配置（location = .../list.json + autoindex_format json）
-    //   ./report.json  备用命名
-    //   ./             整个目录开了 autoindex json 且未配置 index 时，目录请求直接返回 JSON
-    var LIST_URLS = ['./list.json', './report.json', './'];
+    // 报告列表来源：nginx autoindex JSON（location ^~ /reports/list/ → /var/www/html/reports/ 目录列表）
+    // 页面位于 /reports/ 下，相对路径 ./list/ 即 /reports/list/
+    var LIST_URL = './list/';
 
     async function loadList() {
-      for (var i = 0; i < LIST_URLS.length; i++) {
-        try {
-          var r = await fetch(LIST_URLS[i]);
-          if (!r.ok) continue;
-          var data = await r.json();          // 非 JSON（如目录返回了页面）会抛错，走下一个地址
-          if (Array.isArray(data)) {
-            renderList(data);
-            return;
-          }
-        } catch (e) { /* 尝试下一个地址 */ }
+      try {
+        var r = await fetch(LIST_URL);
+        if (!r.ok) throw new Error(r.status);
+        var data = await r.json();            // 非 JSON 响应会抛错，进入错误提示
+        if (!Array.isArray(data)) throw new Error('unexpected format');
+        renderList(data);
+      } catch (e) {
+        document.getElementById('list').innerHTML =
+          '<h1>调研报告</h1>' +
+          '<p class="error">无法加载报告列表，请确认 nginx autoindex（/reports/list/）已正确开启。</p>';
       }
-      document.getElementById('list').innerHTML =
-        '<h1>调研报告</h1>' +
-        '<p class="error">无法加载报告列表，请确认 nginx autoindex（list.json）已正确开启。</p>';
     }
 
     /* ---------- 详情视图 ---------- */

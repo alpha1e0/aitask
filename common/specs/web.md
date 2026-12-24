@@ -4,43 +4,50 @@
 
 ```
 /
-    index.html         # 主入口
-    report/            # 报告模块
-        index.html         # 报告模块入口
-        AIR_yyyy-mm-dd.md  # 报告文件
+    index.html               # 主入口
+    reports/                 # 报告模块（对应磁盘 /var/www/html/reports/）
+        index.html               # 报告模块入口
+        AIR_yyyy-mm-dd.md        # 报告文件（publish-report.sh 发布）
+        list/                    # [虚拟路由] nginx autoindex JSON 目录列表，非磁盘目录
 ```
 
 总体工作流参考：
 
 ```
-Agent任务生成报告（Markdown格式），放到 /var/www/html/reports  --> nginx自动索引report.json（autoindex_format json）
-用户访问 /reports/ 路径 --> index.html 解析nginx遍历report.json，用marked.js渲染
+Agent任务生成报告（Markdown格式），放到 /var/www/html/reports  --> nginx自动索引为json文件列表（autoindex_format json）
+用户访问 /reports/ 路径 --> index.html js解析访问json文件列表，用marked.js渲染Markdown文档
 ```
 
 Nginx配置参考：
 
 ```
-location /reports/ {
-    alias /var/www/reports/;
-    index index.html;
+    location /reports/ {
+        alias /var/www/html/reports/;
+        index index.html;
 
-    types {
-        text/markdown md;
-        text/html html;
-        text/css css;
-        application/javascript js;
+        types {
+            text/markdown md;
+            text/html html;
+            text/css css;
+            application/javascript js;
+        }
+        charset utf-8;
+        add_header X-Content-Type-Options nosniff;
     }
-    charset utf-8;
-    add_header X-Content-Type-Options nosniff;
-}
 
-location = /reports/list.json {
-    alias /var/www/reports/;
-    autoindex on;
-    autoindex_format json;
-    autoindex_exact_size off;
-}
+    location = /reports/list {
+        return 301 /reports/list/;
+    }
 
+    location ^~ /reports/list/ {
+        alias /var/www/html/reports/;
+        index __no_index__;
+        autoindex on;
+        autoindex_format json;
+        autoindex_exact_size off;
+        add_header Cache-Control "no-store";
+        add_header X-Content-Type-Options nosniff;
+    }
 ```
 
 # /index.html 设计
@@ -48,14 +55,14 @@ location = /reports/list.json {
 **要求**：
 
 1. 页面居中设计，使用屏幕中间三分之一显示内容
-2. 放入 report链接，标题为“调研报告”
+2. 放入 reports 链接，标题为“AI调研报告”
 
 
 # /reports/index.html 设计
 
 /reports/index.html 要做的事情：
 
-1. 遍历report.json并展示
+1. 遍历 /reports/list/ 目录列表JSON并展示
 2. 调用marked.js进行Markdown文件渲染
 
 参考代码如下：（下面仅为**参考代码**）
@@ -89,7 +96,7 @@ location = /reports/list.json {
           document.getElementById('doc').innerHTML = marked.parse(md);
         });
     } else {
-      fetch('./list.json')
+      fetch('./list/')
         .then(r => r.json())
         .then(items => {
           document.getElementById('list').innerHTML =

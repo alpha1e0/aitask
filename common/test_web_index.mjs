@@ -52,10 +52,10 @@ globalThis.window = {
   scrollTo: () => {},
 };
 
-// mock nginx autoindex：list.json 采用 nginx JSON 格式（mtime 为 ISO UTC、size 为数字）
+// mock nginx autoindex（/reports/list/）：JSON 格式（mtime 为 ISO UTC、size 为数字）
 // 并混入应被过滤的 index.html、marked.min.js 和目录项
 const files = {
-  './list.json': JSON.stringify([
+  './list/': JSON.stringify([
     { mtime: '2026-12-20T03:25:36Z', size: 100,  name: 'AIR_2026-12-20.md', type: 'file' },
     { mtime: '2026-12-22T12:00:00Z', size: 200,  name: 'AIR_2026-12-22.md', type: 'file' },
     { mtime: '2026-12-19T03:25:36Z', size: 50,   name: 'AIR_2026-12-19<b>.md', type: 'file' }, // 文件名含 < 验证转义
@@ -118,7 +118,7 @@ assert(el('doc').innerHTML === '', '含 .. 的文件名未发起详情渲染');
 
 /* ---------- 场景 4：root_index.html 静态检查 ---------- */
 const root = readFileSync(fileURLToPath(new URL('./root_index.html', import.meta.url)), 'utf-8');
-assert(root.includes('href="./report/"'), 'root 入口包含指向 ./report/ 的链接');
+assert(root.includes('href="./reports/"'), 'root 入口包含指向 ./reports/ 的链接');
 assert(root.includes('调研报告'), 'root 入口链接标题为“调研报告”');
 assert(root.includes('width: 33.33%'), '页面内容使用屏幕中间三分之一宽度');
 
