@@ -32,7 +32,7 @@ description: AI咨询总结
 
 ## 二、 简报输出格式规范
 
-将最终生成的 Markdown 报告写入 `output/YYYY-MM-DD.md`（若目录不存在请自动创建），并严格遵循以下结构模板：
+将最终生成的 Markdown 报告写入 `output/AIR_YYYY-MM-DD.md`，若目录不存在请自动创建，其中`AIR_`是区别报告的前缀；报告内容严格遵循以下结构模板：
 
 ```markdown
 # 每日 AI 业界简报 | YYYY-MM-DD
@@ -57,7 +57,7 @@ description: AI咨询总结
   * **信源**：[信源名称](原始URL)
 
 ## 备注
-包含阶段1fetch_news.py脚本运行失败的报告，和阶段2中搜索到的不在核心抓取范围内的事件报告
+包含阶段1fetch_news.py脚本运行失败的报告，和阶段2中搜索到的不在核心抓取范围内的事件报告，如果没有就不写。
 ```
 
 ---
