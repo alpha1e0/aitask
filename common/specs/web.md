@@ -114,3 +114,18 @@ Nginx配置参考：
 1. 需要按时间排序，最新的报告放到最前面
 2. 页面居中设计，使用屏幕中间三分之一显示内容
 
+# 本地调试（mock_server.py）
+
+调 report_index.html 样式时无需真实 nginx，用 mock_server.py 在本地模拟同样的路由行为：
+
+```bash
+cd common
+uv run mock_server.py     # 打开 http://127.0.0.1:8010/reports/
+```
+
+- mock 数据目录为 `mock_reports/`（含示例报告），增删 `AIR_yyyy-mm-dd.md` 即可改变报告列表
+- 编辑 report_index.html 或 mock_reports/ 下文件保存后，浏览器自动刷新（SSE livereload，`--no-livereload` 可关闭）
+- github-markdown.min.css、marked.min.js 启动时后台从 CDN 预取缓存到 `mock_reports/.assets/`（已 gitignore）；离线时 404，由页面自身 CDN 回退兜底
+- 路由与 nginx 行为 1:1 对应（autoindex JSON、无斜杠 301 等），与真实 nginx 的差异见 mock_server.py 文件头注释
+- 测试：`uv run --script test_mock_server.py`
+

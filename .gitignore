@@ -127,3 +127,9 @@ logs/
 
 raw_data/
 history.json
+
+# ==========================================
+# 7. 本地调试服务器（common/mock_server.py）
+# ==========================================
+# mock_server.py 预取的 CDN 静态资源缓存
+common/mock_reports/.assets/
