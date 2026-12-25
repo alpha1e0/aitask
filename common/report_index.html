@@ -78,6 +78,63 @@
     .empty { color: #59636e; }
     .error { color: #cf222e; }
 
+    /* ---------- 目录导航（详情视图右上角） ---------- */
+
+    html { scroll-behavior: smooth; }   /* 目录/锚点跳转平滑滚动 */
+
+    /* 悬浮入口按钮：固定视口右上角，仅详情视图显示（JS 控制 hidden） */
+    #toc-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 10;
+      padding: 5px 14px;
+      font-size: 14px;
+      color: inherit;
+      background: #fff;
+      border: 1px solid #d0d7de;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    #toc-btn:hover { background: #eef1f4; }
+
+    /* 目录面板：按钮正下方弹出，条目过多时内部滚动 */
+    #toc-panel {
+      position: fixed;
+      top: 56px;
+      right: 16px;
+      z-index: 10;
+      width: min(300px, 80vw);
+      max-height: 65vh;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(140, 149, 159, 0.2);
+      padding: 6px 0;
+    }
+
+    /* 目录条目：长标题省略号截断，hover 显示完整文字（title 属性） */
+    #toc-panel a {
+      display: block;
+      padding: 6px 14px;
+      color: inherit;
+      text-decoration: none;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #toc-panel a:hover { background: #eef1f4; color: #0969da; }
+
+    /* 层级缩进：h1 不缩进且加粗，h2/h3 逐级递进 */
+    #toc-panel .lv1 { font-weight: 600; }
+    #toc-panel .lv2 { padding-left: 28px; }
+    #toc-panel .lv3 { padding-left: 42px; }
+
+    /* 锚点落点：标题距视口顶边留出呼吸空间（覆盖所有层级，随 TOC_DEPTH 调整仍生效） */
+    #doc h1, #doc h2, #doc h3, #doc h4, #doc h5, #doc h6 { scroll-margin-top: 16px; }
+
     @media (prefers-color-scheme: dark) {
       body { color: #e6edf3; background: #0d1117; }
       .item { border-color: #30363d; }
@@ -87,6 +144,10 @@
       .back { color: #4493f8; }
       .empty { color: #8b949e; }
       .error { color: #f85149; }
+      #toc-btn { background: #161b22; border-color: #30363d; }
+      #toc-btn:hover { background: #21262d; }
+      #toc-panel { background: #161b22; border-color: #30363d; box-shadow: 0 8px 24px rgba(1, 4, 9, 0.6); }
+      #toc-panel a:hover { background: #21262d; color: #4493f8; }
     }
   </style>
 </head>
@@ -95,6 +156,10 @@
     <div id="list" class="article-list"></div>
     <article id="doc" class="markdown-body" hidden></article>
   </div>
+
+  <!-- 目录导航：详情视图渲染成功后由 JS 显示（列表视图/加载失败时隐藏） -->
+  <button id="toc-btn" hidden aria-controls="toc-panel" aria-expanded="false">目录 ▾</button>
+  <nav id="toc-panel" hidden></nav>
 
   <!-- Markdown 渲染库：优先本地文件，缺失时同步回退到 CDN -->
   <script src="./marked.min.js"></script>
@@ -166,6 +231,7 @@
     var LIST_URL = './list/';
 
     async function loadList() {
+      hideToc();                            // 列表视图无目录
       try {
         var r = await fetch(LIST_URL);
         if (!r.ok) throw new Error(r.status);
@@ -204,13 +270,117 @@
         } else {
           docEl.innerHTML = '<pre>' + escapeHtml(md) + '</pre>';
         }
+
+        // 渲染完成：为标题分配锚点 id 并构建目录；带 hash 打开时滚动到对应章节
+        // （动态渲染的内容不会触发浏览器原生 hash 定位，需手动滚动）
+        buildToc(assignHeadingIds(docEl));
         window.scrollTo(0, 0);
+        if (location.hash) {
+          var tid;
+          try { tid = decodeURIComponent(location.hash.slice(1)); }
+          catch (e2) { tid = location.hash.slice(1); }
+          var target = document.getElementById(tid);
+          if (target && docEl.contains(target)) target.scrollIntoView();
+        }
       } catch (e) {
         docEl.textContent = '';
+        hideToc();
         listEl.insertAdjacentHTML('beforeend',
           '<p class="error">报告加载失败（' + escapeHtml(file) + '）</p>');
       }
     }
+
+    /* ---------- 目录导航 ---------- */
+
+    // 目录提取深度：h1 ~ hTOC_DEPTH（需要更深层级改此常量即可）
+    var TOC_DEPTH = 3;
+    var HEADING_SELECTOR = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].slice(0, TOC_DEPTH).join(',');
+
+    var tocBtn = document.getElementById('toc-btn');
+    var tocPanel = document.getElementById('toc-panel');
+
+    // GitHub 风格 slug：保留中文/字母/数字，空白转 -，标点去除；空结果回退 section
+    function slugify(text) {
+      var s = String(text).trim().toLowerCase()
+        .replace(/[^\p{L}\p{N}\s-]/gu, '')
+        .replace(/\s+/g, '-')
+        .replace(/-{2,}/g, '-')
+        .replace(/^-+|-+$/g, '');
+      return s || 'section';
+    }
+
+    // 收起目录面板（同步按钮箭头与 aria 状态）
+    function closeToc() {
+      if (tocPanel.hidden) return;
+      tocPanel.hidden = true;
+      tocBtn.textContent = '目录 ▾';
+      tocBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    // 隐藏目录入口：列表视图 / 详情加载失败时调用
+    function hideToc() {
+      tocBtn.hidden = true;
+      tocPanel.hidden = true;
+    }
+
+    // 渲染后为 #doc 内标题分配锚点 id（GitHub 风格，重名追加 -1/-2），返回标题列表
+    function assignHeadingIds(docEl) {
+      var heads = docEl.querySelectorAll(HEADING_SELECTOR);
+      var seen = {};
+      for (var i = 0; i < heads.length; i++) {
+        var base = slugify(heads[i].textContent);
+        var id = base;
+        for (var n = 1; seen[id]; n++) id = base + '-' + n;
+        seen[id] = true;
+        heads[i].id = id;
+      }
+      return heads;
+    }
+
+    // 依据标题构建目录面板；无标题（含降级 <pre> 展示）时隐藏入口按钮
+    function buildToc(heads) {
+      if (!heads.length) {
+        hideToc();
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < heads.length; i++) {
+        var lv = Number(heads[i].tagName.charAt(1));
+        var text = heads[i].textContent;      // textContent 自动剥离行内代码/加粗等标记
+        html += '<a class="lv' + lv + '" href="#' + heads[i].id + '" title="' +
+                escapeHtml(text) + '">' + escapeHtml(text) + '</a>';
+      }
+      tocPanel.innerHTML = html;
+      tocPanel.hidden = true;                 // 构建后默认收起，等用户点开
+      tocBtn.hidden = false;
+      tocBtn.textContent = '目录 ▾';
+      tocBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    // 点击入口按钮：展开/收起面板（stopPropagation 避免触发外部点击监听立刻收起）
+    tocBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      tocPanel.hidden = !tocPanel.hidden;
+      tocBtn.textContent = tocPanel.hidden ? '目录 ▾' : '目录 ▴';
+      tocBtn.setAttribute('aria-expanded', String(!tocPanel.hidden));
+    });
+
+    // 点击面板外区域收起
+    document.addEventListener('click', function (e) {
+      if (tocPanel.hidden) return;
+      if (tocBtn.contains(e.target) || tocPanel.contains(e.target)) return;
+      closeToc();
+    });
+
+    // Esc 收起
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeToc();
+    });
+
+    // 点击目录条目：跳转交给原生锚点（配合 scroll-behavior: smooth），这里只收起面板
+    tocPanel.addEventListener('click', function (e) {
+      if (e.target && e.target.tagName === 'A') closeToc();
+    });
 
     /* ---------- 入口 ---------- */
 

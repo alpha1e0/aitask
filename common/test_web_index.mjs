@@ -9,6 +9,8 @@
  *   4. ?f= 详情分支：marked 渲染、返回链接、标题更新
  *   5. 路径穿越（..）被拒绝，回退到列表视图
  *   6. root_index.html 含“调研报告”链接指向 ./report/
+ *   7. 目录导航：标题 slug 生成（中文保留/去标点/重名去重）、面板 HTML 转义与层级标注
+ *   8. 目录导航：无标题文档隐藏入口；带 hash 打开时滚动到对应章节
  *
  * 运行：node test_web_index.mjs
  */
@@ -40,13 +42,18 @@ function el(id) {
   return (elements[id] ||= {
     id, hidden: true, title: undefined, _text: '', _html: '',
     insertAdjacentHTML(_pos, s) { this._html += s; },
+    addEventListener() {},                 // 目录导航的事件监听：测试场景不触发回调
+    setAttribute() {},                     // aria-expanded 等属性写入
+    contains() { return true; },           // hash 目标包含检查：mock 恒真
+    querySelectorAll() { return []; },     // 默认文档无标题；目录场景按需覆写返回夹具
+    scrollIntoView() { this._scrollCalled = true; },
     get textContent() { return this._text; },
     set textContent(v) { this._text = v; this._html = ''; },
     get innerHTML() { return this._html; },
     set innerHTML(v) { this._html = v; this._text = ''; },
   });
 }
-globalThis.document = { getElementById: el };
+globalThis.document = { getElementById: el, addEventListener() {} };
 globalThis.window = {
   marked: { parse: () => '<p>MOCKED_RENDER</p>' },  // mock marked.js 渲染结果
   scrollTo: () => {},
@@ -105,6 +112,8 @@ assert(el('doc').innerHTML === '<p>MOCKED_RENDER</p>', '详情页经 marked.js �
 assert(el('list').innerHTML.includes('返回列表'), '详情页提供返回列表链接');
 assert(el('doc').hidden === false, '详情页可见');
 assert(el('doc').textContent.includes('加载中') === false, '加载提示已清除');
+assert(el('toc-btn').hidden === true, '无标题文档不显示目录入口');
+assert(el('toc-panel').hidden === true, '无标题文档目录面板保持隐藏');
 
 /* ---------- 场景 3：路径穿越防护（?f=../secret.md） ---------- */
 for (const k of Object.keys(elements)) delete elements[k];
@@ -121,6 +130,39 @@ const root = readFileSync(fileURLToPath(new URL('./root_index.html', import.meta
 assert(root.includes('href="./reports/"'), 'root 入口包含指向 ./reports/ 的链接');
 assert(root.includes('调研报告'), 'root 入口链接标题为“调研报告”');
 assert(root.includes('width: 33.33%'), '页面内容使用屏幕中间三分之一宽度');
+
+/* ---------- 场景 5：目录导航（详情渲染后构建 TOC + hash 定位） ---------- */
+for (const k of Object.keys(elements)) delete elements[k];
+// 标题夹具：覆盖 h1/h2/h3 层级、重名去重、中英混排标点、字面 HTML 文本转义
+const tocHeads = [
+  { tagName: 'H1', textContent: 'AI Agent 框架调研' },
+  { tagName: 'H2', textContent: '概述' },
+  { tagName: 'H2', textContent: '概述' },                // 重名 → slug 追加 -1
+  { tagName: 'H2', textContent: '含<b>标记</b>的标题' },  // 面板 HTML 需转义
+  { tagName: 'H2', textContent: '快速上手' },
+  { tagName: 'H3', textContent: '安装 (Install)' },      // 标点去除 → 安装-install
+];
+const docEl5 = el('doc');
+docEl5.querySelectorAll = () => tocHeads;  // mock DOM 不解析 HTML，直接返回标题夹具
+globalThis.location = {
+  search: '?f=AIR_2026-12-22.md',
+  hash: '#%E6%A6%82%E8%BF%B0',             // “概述”的 percent-encoded 形态（浏览器实际存储值）
+};
+new Function(mainJs)();
+await new Promise(r => setTimeout(r, 20));
+
+const panelHtml = el('toc-panel').innerHTML;
+assert(el('toc-btn').hidden === false, '有标题文档显示目录入口');
+assert(el('toc-panel').hidden === true, '目录面板构建后默认收起');
+assert(panelHtml.includes('href="#概述"') && panelHtml.includes('href="#快速上手"'),
+  '目录条目指向章节锚点');
+assert(tocHeads[0].id === 'ai-agent-框架调研', 'h1 slug：小写、空格转连字符、中文保留');
+assert(tocHeads[1].id === '概述' && tocHeads[2].id === '概述-1', '重名标题 slug 追加 -1');
+assert(tocHeads[5].id === '安装-install', 'slug 去除标点保留中英文');
+assert(panelHtml.includes('&lt;b&gt;'), '目录文本经 HTML 转义');
+assert(panelHtml.includes('class="lv1"') && panelHtml.includes('class="lv3"'),
+  '目录条目标注层级（lv1/lv3）');
+assert(el('概述')._scrollCalled === true, '带 hash 打开时滚动到对应章节');
 
 console.log(failed ? `\n${failed} 项断言失败` : '\n全部断言通过');
 process.exit(failed ? 1 : 0);
