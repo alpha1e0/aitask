@@ -21,7 +21,7 @@
 
     /* 内容区域：固定为屏幕中间三分之一宽度，水平居中 */
     .wrap {
-      width: 33.33%;
+      width: 66.66%;
       margin: 0 auto;
       padding: 48px 0 96px;
     }
@@ -57,6 +57,16 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .article-list {
+      padding: 24px 36px;
+      line-height: 1.6;
+    }
+
+    .markdown-body {
+      padding: 24px 36px;
+      line-height: 1.6;
+    }
+
     .back {
       display: inline-block;
       margin-bottom: 16px;
@@ -82,7 +92,7 @@
 </head>
 <body>
   <div class="wrap">
-    <div id="list"></div>
+    <div id="list" class="article-list"></div>
     <article id="doc" class="markdown-body" hidden></article>
   </div>
 
