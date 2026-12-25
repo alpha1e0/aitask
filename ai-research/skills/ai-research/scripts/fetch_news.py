@@ -116,7 +116,8 @@ def parse_hf_daily_papers(raw_text: str, source: dict, cutoff_time: datetime, ma
             "category": source["category"],
             "weight": source["weight"],
             "title": f"[👍{upvotes}] {title}",
-            "link": f"https://huggingface.co{paper_id}",
+            # API 返回的 paper.id 是裸 arXiv ID（如 "2612.40532"），需补全 /papers/ 路径
+            "link": f"https://huggingface.co/papers/{paper_id}",
             "published_utc": paper.get("publishedAt", "")[:16].replace("T", " "),
             "summary": summary[:450] + ("..." if len(summary) > 450 else ""),
         })

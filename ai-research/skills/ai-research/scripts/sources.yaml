@@ -89,7 +89,8 @@ sources:
     parser: "hf_daily_papers"
     category: "前沿论文"
     weight: 8
-    url: "https://huggingface.co"
+    # /api/papers 返回扁平结构（无嵌套 paper 字段），解析器需要嵌套结构，须用 daily_papers 端点
+    url: "https://huggingface.co/api/daily_papers"
 
   # ==========================================
   # 3. 网页直抓源 (无官方 RSS，走 HTML DOM 解析器)
